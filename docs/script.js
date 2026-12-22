@@ -28,7 +28,7 @@ function renderEvent() {
   document.getElementById('hero-subtitle').textContent = ev.subtitle || '';
 
   if (ev.deadline) {
-    document.getElementById('deadline-text').textContent = fmtDate(ev.deadline);
+    document.getElementById('deadline-text').textContent = fmtDate(ev.deadline) + (ev.deadlineTime || '');
   }
 
   const rows = [];
@@ -87,14 +87,13 @@ function startCountdown() {
 async function loadStats() {
   if (!db) return;
   try {
-    const { data, error } = await db.from('responses').select('attending');
+    const { data, error } = await db.rpc('rsvp_counts').single();
     if (error) throw error;
 
-    const yes = data.filter(r => r.attending).length;
-    const no  = data.filter(r => !r.attending).length;
+    const { yes, no } = data;
     document.getElementById('stat-yes').textContent   = yes;
     document.getElementById('stat-no').textContent    = no;
-    document.getElementById('stat-total').textContent = data.length;
+    document.getElementById('stat-total').textContent = yes + no;
   } catch (e) {
     console.warn('讀取統計失敗', e);
   }
@@ -127,13 +126,12 @@ function setupForm() {
     btn.disabled = true;
 
     try {
-      const { error } = await db.from('responses').upsert({
-        name:          name,
-        student_id:    studentId,
-        attending:     attending,
-        dietary_notes: notes,
-        submitted_at:  new Date().toISOString()
-      }, { onConflict: 'name, student_id' });
+      const { error } = await db.rpc('submit_rsvp', {
+        p_name:       name,
+        p_student_id: studentId,
+        p_attending:  attending,
+        p_notes:      notes
+      });
 
       if (error) throw error;
 

@@ -33,6 +33,13 @@
       <p class="hero-subtitle">查看所有學生的出席回覆</p>
     </header>
 
+    <div class="form-card" id="login" style="display:none;">
+      <p style="margin-bottom:16px;">寄一封登入信到 <strong id="login-email"></strong>，點信裡的連結就能看回覆。</p>
+      <button class="btn-submit" id="btn-login" type="button">寄登入信給我</button>
+      <p class="hero-subtitle" id="login-msg" role="status" style="margin-top:16px;max-width:none;"></p>
+    </div>
+
+    <div id="content" style="display:none;">
     <div class="summary-grid">
       <div class="summary-card"><div class="num" id="sum-total">0</div><div class="label">已回覆</div></div>
       <div class="summary-card"><div class="num" id="sum-yes">0</div><div class="label">出席</div></div>
@@ -52,6 +59,7 @@
         <div class="empty-icon">—</div>
         <p>尚未收到任何回覆</p>
       </div>
+    </div>
     </div>
 
     <footer class="footer"><p>導生宴 RSVP 管理系統</p></footer>
@@ -138,8 +146,36 @@
 
     refreshBtn.addEventListener('click', load);
     clearBtn.addEventListener('click', clearAll);
-    load();
-    setInterval(load, 30000);
+
+    // ── 登入：資料庫只讓這個信箱看和刪除回覆 ──
+    const ADMIN_EMAIL = EVENT.contactEmail;
+    const loginBtn = document.getElementById('btn-login');
+    const loginMsg = document.getElementById('login-msg');
+    document.getElementById('login-email').textContent = ADMIN_EMAIL;
+    let timer = null;
+
+    function show(session) {
+      const ok = !!session && session.user.email === ADMIN_EMAIL;
+      document.getElementById('login').style.display   = ok ? 'none' : 'block';
+      document.getElementById('content').style.display = ok ? 'block' : 'none';
+      refreshBtn.style.display = clearBtn.style.display = ok ? '' : 'none';
+      clearInterval(timer);
+      if (ok) { load(); timer = setInterval(load, 30000); }
+    }
+
+    loginBtn.addEventListener('click', async () => {
+      loginBtn.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({
+        email: ADMIN_EMAIL,
+        options: { emailRedirectTo: location.origin + location.pathname }
+      });
+      loginBtn.disabled = false;
+      loginMsg.textContent = error ? '沒有寄出：' + error.message : '寄出了，請到信箱點登入連結。';
+    });
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => show(session), 0);
+    });
   </script>
 </body>
 </html>
