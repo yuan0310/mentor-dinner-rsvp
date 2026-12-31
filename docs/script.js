@@ -107,8 +107,21 @@ function setupForm() {
   const btn      = document.getElementById('btn-submit');
   const resultEl = document.getElementById('result');
 
+  // 截止日當天結束後（台灣時間）自動關閉表單
+  const closed = () => EVENT.deadline && Date.now() > new Date(EVENT.deadline + 'T23:59:59+08:00').getTime();
+  const showClosed = () => {
+    form.style.display = 'none';
+    resultEl.classList.add('show');
+    document.getElementById('result-symbol').textContent = '—';
+    document.getElementById('result-title').textContent  = '回覆已截止';
+    document.getElementById('result-desc').textContent   = '如果出席有變動，請直接聯絡老師。';
+    document.getElementById('btn-reset').style.display   = 'none';
+  };
+  if (closed()) showClosed();
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (closed()) { showClosed(); return; }
 
     const name      = document.getElementById('input-name').value.trim();
     const studentId = document.getElementById('input-sid').value.trim();
