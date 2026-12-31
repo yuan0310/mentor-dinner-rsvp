@@ -114,7 +114,7 @@ function setupForm() {
     resultEl.classList.add('show');
     document.getElementById('result-symbol').textContent = '—';
     document.getElementById('result-title').textContent  = '回覆已截止';
-    document.getElementById('result-desc').textContent   = '如果出席有變動，請直接聯絡老師。';
+    document.getElementById('result-desc').textContent   = '';
     document.getElementById('btn-reset').style.display   = 'none';
   };
   if (closed()) showClosed();
